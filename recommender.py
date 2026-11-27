@@ -42,3 +42,56 @@ def recommend_movies(movies, method="average", top_n=10):
     )
 
     return movies.head(top_n)
+
+def generate_group_recommendations(
+    movies,
+    user1_predictions,
+    user2_predictions,
+    user1_ratings,
+    user2_ratings,
+    genre="All genres",
+    method="average",
+    top_n=10
+):
+
+    candidates = movies.copy()
+
+    # Exclude movies already watched by either user
+    watched_movies = set(user1_ratings) | set(user2_ratings)
+
+    candidates = candidates[
+        ~candidates["movie_id"].isin(watched_movies)
+    ].copy()
+
+    # Add predicted ratings for both users
+    candidates["user1_rating"] = candidates["movie_id"].map(
+        user1_predictions
+    )
+
+    candidates["user2_rating"] = candidates["movie_id"].map(
+        user2_predictions
+    )
+
+    # Remove movies without predictions for both users
+    candidates = candidates.dropna(
+        subset=["user1_rating", "user2_rating"]
+    )
+
+    # Filter by genre
+    if genre != "All genres":
+        candidates = candidates[
+            candidates["genres"].apply(
+                lambda genres: genre in genres
+            )
+        ]
+
+    # Handle empty results
+    if candidates.empty:
+        return candidates.assign(score=pd.Series(dtype=float))
+
+    # Apply group recommendation strategy
+    return recommend_movies(
+        candidates,
+        method=method,
+        top_n=top_n
+    )
