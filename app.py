@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from recommender import recommend_movies
+from recommender import generate_group_recommendations
 from data_loader import load_movies, GENRES
 
 
@@ -54,6 +54,49 @@ def collect_ratings(user):
         )
 
     return ratings
+def display_recommendations(results):
+
+    st.header("Your Shared Recommendations")
+
+    if results.empty:
+        st.warning("No matching movies found. Try another genre.")
+        return
+
+    for rank, movie in enumerate(results.itertuples(), start=1):
+
+        with st.container(border=True):
+
+            st.subheader(f"{rank}. {movie.title}")
+
+            st.caption(" | ".join(movie.genres))
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "User 1 Prediction",
+                f"{movie.user1_rating:.2f}/5"
+            )
+
+            col2.metric(
+                "User 2 Prediction",
+                f"{movie.user2_rating:.2f}/5"
+            )
+
+            col3.metric(
+                "Group Score",
+                f"{movie.score:.2f}/5"
+            )
+
+            st.progress(float(movie.score / 5))
+
+    st.subheader("Recommendation Summary")
+
+    st.dataframe(
+        results[
+            ["title", "user1_rating", "user2_rating", "score"]
+        ],
+        hide_index=True
+    )
 
 
 # User 1
@@ -95,38 +138,42 @@ if st.button("Find Our Movies"):
 
     if len(user1_ratings) < 3 or len(user2_ratings) < 3:
 
-        st.warning(
-            "Please rate at least 3 movies per user."
-        )
+        st.warning("Please rate at least 3 movies per user.")
 
     else:
 
-        st.success("Both users' preferences collected!")
-
-        st.info(
-            "Collaborative filtering integration is pending."
+        st.warning(
+            "Demo mode: These are simulated predictions, "
+            "not actual collaborative filtering results."
         )
 
-        col1, col2 = st.columns(2)
+        # Temporary predictions
+        user1_predictions = {
+            mid: 3.0 + (mid % 5) * 0.5
+            for mid in movies["movie_id"]
+        }
 
-        with col1:
-            st.write("User 1 Ratings")
+        user2_predictions = {
+            mid: 3.0 + (mid % 4) * 0.5
+            for mid in movies["movie_id"]
+        }
 
-            st.dataframe(pd.DataFrame([
-                {
-                    "Movie": movie_titles[mid],
-                    "Rating": rating
-                }
-                for mid, rating in user1_ratings.items()
-            ]), hide_index=True)
+        # Select recommendation strategy
+        if strategy == "Average":
+            method = "average"
+        else:
+            method = "least_misery"
 
-        with col2:
-            st.write("User 2 Ratings")
+        # Generate recommendations
+        results = generate_group_recommendations(
+            movies,
+            user1_predictions,
+            user2_predictions,
+            user1_ratings,
+            user2_ratings,
+            genre=genre,
+            method=method,
+            top_n=top_n
+        )
 
-            st.dataframe(pd.DataFrame([
-                {
-                    "Movie": movie_titles[mid],
-                    "Rating": rating
-                }
-                for mid, rating in user2_ratings.items()
-            ]), hide_index=True)
+        display_recommendations(results)
