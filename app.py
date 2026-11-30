@@ -104,10 +104,16 @@ if st.button("Find Our Movies"):
         model = get_rating_model()
         user1_predictions = model.predict(user1_ratings)
         user2_predictions = model.predict(user2_ratings)
+        rating_counts = load_ratings().groupby("movie_id").size()
+        eligible_movies = rating_counts[rating_counts >= 10].index
+        candidate_movies = movies[
+            movies["movie_id"].isin(eligible_movies)
+        ]
+        
 
         method = "average" if strategy == "Average" else "least_misery"
         results = generate_group_recommendations(
-            movies,
+            candidate_movies,
             user1_predictions,
             user2_predictions,
             user1_ratings,

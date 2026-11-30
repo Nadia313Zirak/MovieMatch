@@ -57,11 +57,8 @@ def compare_strategies(movies, top_n=10):
 
     return comparison
 def plot_comparison(comparison):
-
     ax = comparison.set_index("strategy").plot(
-        kind="bar",
-        figsize=(10, 6),
-        rot=0
+        kind="bar", figsize=(10, 6), rot=0
     )
 
     ax.set_title("Group Recommendation Strategy Comparison")
@@ -76,4 +73,11 @@ def plot_comparison(comparison):
     ])
 
     plt.tight_layout()
+
+    plt.savefig(
+        "charts/group_strategy_comparison.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
     plt.show()
